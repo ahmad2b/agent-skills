@@ -1,9 +1,9 @@
 ---
-name: company-people
+name: org-mapping
 description: For a given company, find the people who work there now and pick the ones in the roles the operator wants (CEO, CTO, founder, head of engineering, director, buyer and so on), using LinkedIn search results, the company's own site, registries, press and other free public sources. Use this whenever the user names a company (or a website or LinkedIn company page) and wants to know who works there, who the decision-maker is, who to contact, or wants a list of leads at that company, even if they don't say "people" or "LinkedIn". Hands the chosen people to the contact-enrichment skill to find their email and phone.
 ---
 
-# Company people
+# Org mapping
 
 Run Steps 1 to 6 in order, once per company. Stop early only where a step's **Exit** line says so. Return the result in the format in `references/report-template.md`.
 
