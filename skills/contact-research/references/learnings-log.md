@@ -4,6 +4,7 @@ Why each rule exists, and what changed it. Add a row whenever a run shows someth
 
 | Date | Contact type | What happened | Change made |
 | --- | --- | --- | --- |
+| 2026-12-31 | all | Browser engines blocked after 0–3 queries in two runs; the web search tool kept working but its summary mixed up a name. Curl fetched a LinkedIn page that Playwright got walled on | Operating rules: search order, use links not summaries, curl backup for LinkedIn; Step 1 |
 | 2026-12-30 | funded_tech | Same contact, two models: Haiku stopped at Step 1; Sonnet found the name through Brave and picked the address Apollo returned | Model guidance: Sonnet-class or stronger; search engines rotated (Operating rules, Step 1) |
 | 2026-12-30 | funded_tech | The only full-name company address came from a press release's media contact block | Step 3: search press releases |
 | 2026-12-30 | funded_tech | A fast parallel crawl hit 429s and a "Just a moment" page | Step 3: crawl one page a second, priority pages first; 429 counts as a block |

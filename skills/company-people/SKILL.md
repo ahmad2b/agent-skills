@@ -18,7 +18,8 @@ Run Steps 1 to 6 in order, once per company. Stop early only where a step's **Ex
 
 **Tools**
 
-- **Web search:** use every search engine you can reach; they index different LinkedIn profiles. Start with your web search tool. When it misses, run the same query in browser engines through Playwright (Brave, Bing, DuckDuckGo, Mojeek, Startpage). Each one blocks after a few queries, so spread queries across them and move to the next when one blocks.
+- **Web search:** start with your web search tool: it is the only search that kept working in tests. Use the links it returns, not its written summary; open the page and read the fact there, because its summaries have mixed up names. When it misses, try the same query in browser engines through Playwright (Brave, Bing, DuckDuckGo, Mojeek, Startpage), but expect blocks: in tests they blocked after 0–3 queries. Move to the next engine at the first block. Engines index different pages: in one test only Brave had the LinkedIn profile.
+- **LinkedIn public pages:** open them in Playwright, logged out. If Playwright gets the sign-in wall, fetch the same URL with curl, still logged out (`curl -sL -A "Mozilla/5.0" "<url>"`), and read the name, headline and company from the page title and `og:` tags. If both get the wall, use search snippets.
 - **Browser:** Playwright, for pages that return 403 to curl or need JavaScript.
 - **Shell:** curl, dig, python3 -I, and exiftool or pdfinfo if installed.
 
@@ -57,7 +58,7 @@ Goal: one company, with its domain and LinkedIn slug, so later searches don't mi
 
 1. Find the website and the LinkedIn company page. From a name, try the Clearbit lookup first (`references/sources.md`, Tier 1), then search `"<company>" site:linkedin.com/company` and `"<company>" official site`. If the operator gave one of them, find the other.
 2. Read the site's legal notice, terms or privacy page for the legal name and registry number.
-3. Open the LinkedIn company page in Playwright. Logged out, it often still shows the about text, website, industry, size band, HQ and a few employees. If it shows the sign-in wall, read the same facts from the search result snippet.
+3. Open the LinkedIn company page in Playwright. Logged out, it often still shows the about text, website, industry, size band, HQ and a few employees. If it shows the sign-in wall, fetch it with curl (Operating rules), then fall back to the search result snippet.
 4. Check the website and the LinkedIn page point at each other (the page lists the website; the site links the page). If they don't, look for a namesake: same name in another country or industry. Name it in the report so later searches can exclude it.
 5. Find the registry entry for the company's country (UK Companies House, NZ Companies Office, French recherche-entreprises API, Belgian KBO, Australian ABR, US SEC EDGAR for funded companies). Note the legal name and number. Step 3 reads its officers.
 6. Note the size band. It decides how deep Step 3 goes:
@@ -102,6 +103,8 @@ For every source, write one source_log line: **found** (with what), **empty** (s
 
 **Exit:** a target role has two sources agreeing on one current person → stop searching for that role. Keep going for the others.
 
+**Role not published:** once every Tier 1 and Tier 2 source for a role is found or empty, and Tier 3 found nothing or was skipped, mark the role "not published" and stop searching for it. Step 5 gives the nearest person.
+
 ## Step 4: Check each person is current
 
 Goal: drop people who have left, and give each remaining person a confidence that they hold the title now.
@@ -116,7 +119,9 @@ Goal: drop people who have left, and give each remaining person a confidence tha
 | Only a press piece or page older than 12 months | 50% |
 | Only a broker or directory listing | 40% |
 
-If two different rows agree, add 5 points, up to 95%. All values are starting values.
+If two different rows agree, add 5 points, up to 95%. Two sources means two different publishers: pages on the same site count as one. All values are starting values.
+
+Founding the company doesn't expire. Score "is a founder" on the source alone, and score the founder's current title (Chairman, CEO, gone) separately.
 
 2. Look for signs they left: a LinkedIn headline naming another company, a "former" or "ex-" in a snippet, a registry resignation date, a newer press piece naming someone else in the same role. Any one of these → not_current, with the evidence.
 3. If two sources disagree on the title (an old title on LinkedIn, a new one on the site), keep the newer dated one and note the other.

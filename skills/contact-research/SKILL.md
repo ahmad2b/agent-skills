@@ -18,7 +18,8 @@ Run Steps 1 to 7 in order, once per contact. Stop early only where a step's **Ex
 
 **Tools**
 
-- **Web search:** use every search engine you can reach. Engines index different pages: in one test only Brave had the LinkedIn profile. Start with your web search tool. When it misses, run the same query in browser engines through Playwright (Brave, Bing, DuckDuckGo, Mojeek, Startpage). Each one blocks after a few queries, so spread queries across them and move to the next when one blocks.
+- **Web search:** start with your web search tool: it is the only search that kept working in tests. Use the links it returns, not its written summary; open the page and read the fact there, because its summaries have mixed up names. When it misses, try the same query in browser engines through Playwright (Brave, Bing, DuckDuckGo, Mojeek, Startpage), but expect blocks: in tests they blocked after 0–3 queries. Move to the next engine at the first block. Engines index different pages: in one test only Brave had the LinkedIn profile.
+- **LinkedIn public pages:** open them in Playwright, logged out. If Playwright gets the sign-in wall, fetch the same URL with curl, still logged out (`curl -sL -A "Mozilla/5.0" "<url>"`), and read the name, headline and company from the page title and `og:` tags. If both get the wall, use search snippets.
 - **Browser:** Playwright, for pages that return 403 to curl or need JavaScript.
 - **Shell:** dig, curl, python3 -I. Use RDAP over curl when there is no whois binary.
 - **Scripts in this skill:** `scripts/domain_health.sh`, `scripts/cf_decode.py`, `scripts/cc_scan.py`.
@@ -59,7 +60,7 @@ Rate limits and how to query each source: `references/sources.md`.
 Goal: know who the person is, where they work now, and which contact type they are.
 
 1. Get the name, title and company from the profile:
-    - Open the profile URL in Playwright and read the name, headline, current company and location. If LinkedIn redirects to its sign-up or sign-in wall, don't sign in: go to the next bullet.
+    - Open the profile URL in Playwright and read the name, headline, current company and location. If LinkedIn redirects to its sign-up or sign-in wall, don't sign in: fetch the URL with curl (Operating rules), then go to the next bullet if that is walled too.
     - Search the exact URL: `"linkedin.com/in/<slug>"`. Search engines index profile pages; the result title usually reads "Name – Title – Company" and shows the location. Try each engine in turn until one returns the profile.
     - If the slug holds the name (`jane-doe-4a1b2c`), also search `"<slug>" "<full name>"`.
     - Don't search a short slug alone (`jdoe`): it returns other people.
