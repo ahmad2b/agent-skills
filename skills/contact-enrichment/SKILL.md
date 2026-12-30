@@ -1,9 +1,9 @@
 ---
-name: contact-research
+name: contact-enrichment
 description: Find a person's work email, phone and other ways to reach them, starting from a LinkedIn URL or a name plus company, using only free public sources (DNS, company sites, GitHub commits, registries, search snippets). Use this whenever the user wants contact details for a prospect, lead, founder, executive or decision-maker; asks to "find the email" or "enrich" a LinkedIn profile; wants to check an email Apollo, RocketReach or similar returned; or wants warm-intro routes to someone at a company, even if they don't say "research".
 ---
 
-# Contact research
+# Contact enrichment
 
 Run Steps 1 to 7 in order, once per contact. Stop early only where a step's **Exit** line says so. Return the result in the format in `references/report-template.md`.
 

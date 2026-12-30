@@ -38,7 +38,7 @@ Start with your web search tool and use its links, not its summary. Browser engi
 | Source | How | Gives | Cost |
 | --- | --- | --- | --- |
 | Full site crawl | Every sitemap page, one a second: blog authors, case studies, careers ("you'll report to …") | Names missed by team pages | Slow on large sites |
-| Old team pages | Common Crawl index for `<domain>/team*`, `/about*` (if the contact-research skill is installed, its `scripts/cc_scan.py` fetches old copies; otherwise query `index.commoncrawl.org` directly), or the Wayback Machine if it answers | People who left; useful as warm-intro routes | Slow; Wayback often blocks |
+| Old team pages | Common Crawl index for `<domain>/team*`, `/about*` (if the contact-enrichment skill is installed, its `scripts/cc_scan.py` fetches old copies; otherwise query `index.commoncrawl.org` directly), or the Wayback Machine if it answers | People who left; useful as warm-intro routes | Slow; Wayback often blocks |
 | Document metadata in bulk | Download the site's PDFs and Office files, read Author and LastModifiedBy | Staff names | Slow |
 | Self-hosted SearxNG | If the operator runs one: `curl "http://localhost:8888/search?q=<query>&format=json"`. Sends one query to many engines; keep Google and Bing out of its engine list, as they block it for weeks | Same as Tier 2 without the blocks | Free; needs setup |
 

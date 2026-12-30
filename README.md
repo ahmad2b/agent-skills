@@ -7,8 +7,8 @@ Reusable skills for AI agents.
 ## Skills
 
 - `visual-creator` — create polished editorial visuals, article featured images, blog covers, and social graphics for publishing.
-- `contact-research` — find a person's work email, phones and warm-intro routes from a LinkedIn URL or name plus company, using free public sources.
-- `company-people` — for a company, find who works there now and pick the people in the roles you want (CEO, CTO, founders), then hand them to `contact-research`.
+- `contact-enrichment` — find a person's work email, phones and warm-intro routes from a LinkedIn URL or name plus company, using free public sources.
+- `company-people` — for a company, find who works there now and pick the people in the roles you want (CEO, CTO, founders), then hand them to `contact-enrichment`.
 
 ## Install
 
@@ -24,10 +24,10 @@ Install `visual-creator`:
 npx skills add ahmad2b/agent-skills --skill visual-creator
 ```
 
-Install `contact-research`:
+Install `contact-enrichment`:
 
 ```bash
-npx skills add ahmad2b/agent-skills --skill contact-research
+npx skills add ahmad2b/agent-skills --skill contact-enrichment
 ```
 
 Install `company-people`:

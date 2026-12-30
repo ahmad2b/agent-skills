@@ -1,6 +1,6 @@
 ---
 name: company-people
-description: For a given company, find the people who work there now and pick the ones in the roles the operator wants (CEO, CTO, founder, head of engineering, director, buyer and so on), using LinkedIn search results, the company's own site, registries, press and other free public sources. Use this whenever the user names a company (or a website or LinkedIn company page) and wants to know who works there, who the decision-maker is, who to contact, or wants a list of leads at that company, even if they don't say "people" or "LinkedIn". Hands the chosen people to the contact-research skill to find their email and phone.
+description: For a given company, find the people who work there now and pick the ones in the roles the operator wants (CEO, CTO, founder, head of engineering, director, buyer and so on), using LinkedIn search results, the company's own site, registries, press and other free public sources. Use this whenever the user names a company (or a website or LinkedIn company page) and wants to know who works there, who the decision-maker is, who to contact, or wants a list of leads at that company, even if they don't say "people" or "LinkedIn". Hands the chosen people to the contact-enrichment skill to find their email and phone.
 ---
 
 # Company people
@@ -49,7 +49,7 @@ Every source, its exact query, and its cost and speed: `references/sources.md`.
 | people | One row per person: name, title, LinkedIn URL, role match, current confidence, sources |
 | picked | The people matched to the target roles, in priority order, with why |
 | not_current | People who appear but have left, with the evidence they left |
-| handoff | For each picked person: the input line for contact-research |
+| handoff | For each picked person: the input line for contact-enrichment |
 | source_log | Each technique tried: hit, miss or blocked |
 
 ## Step 1: Pin down the company
@@ -137,11 +137,11 @@ Goal: one or more people per target role, ranked, so the operator knows who to c
 3. If a role has no match, say so and give the nearest person (the founder for a missing CTO in a small company, the head of the team for a missing C-level). Mark it "nearest, not exact".
 4. Drop people below 50% current confidence from picked. Keep them in the people table.
 
-## Step 6: Hand off to contact-research
+## Step 6: Hand off to contact-enrichment
 
-Goal: give each picked person to the contact-research skill in the form it takes.
+Goal: give each picked person to the contact-enrichment skill in the form it takes.
 
 1. For each picked person, write one line: `<LinkedIn URL>` if you have it, else `<full name>, <title>, <company>, <domain>`.
-2. Unless the operator said to go on, show the picked list and ask which ones to research. Contact research takes 10–20 minutes per person.
-3. When told to go on, run contact-research once per person, one subagent each. Pass along what this skill already knows (the domain, the registry entry, colleague names) so it doesn't search for them again.
-4. If contact-research isn't installed, return the handoff lines and stop.
+2. Unless the operator said to go on, show the picked list and ask which ones to research. Contact enrichment takes 10–20 minutes per person.
+3. When told to go on, run contact-enrichment once per person, one subagent each. Pass along what this skill already knows (the domain, the registry entry, colleague names) so it doesn't search for them again.
+4. If contact-enrichment isn't installed, return the handoff lines and stop.
