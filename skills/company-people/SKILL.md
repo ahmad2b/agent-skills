@@ -1,0 +1,134 @@
+---
+name: company-people
+description: For a given company, find the people who work there now and pick the ones in the roles the operator wants (CEO, CTO, founder, head of engineering, director, buyer and so on), using LinkedIn search results, the company's own site, registries, press and other free public sources. Use this whenever the user names a company (or a website or LinkedIn company page) and wants to know who works there, who the decision-maker is, who to contact, or wants a list of leads at that company, even if they don't say "people" or "LinkedIn". Hands the chosen people to the contact-research skill to find their email and phone.
+---
+
+# Company people
+
+Run Steps 1 to 6 in order, once per company. Stop early only where a step's **Exit** line says so. Return the result in the format in `references/report-template.md`.
+
+- **Model:** use a Sonnet-class model or stronger. Small models stop at the first blocked page.
+- **Several companies:** one subagent per company, each with its own scratch folder.
+- **Evidence:** every person, title and "still works there" claim needs a source URL with a date if the page shows one. No evidence: don't list the person.
+- **Rules marked (starting value)** have not been tested yet. Follow them, then log what happened so they can be tuned.
+- **After each run:** if anything behaved differently from this skill, write it under Learnings in the report. If the skill folder is writable, also add a row to `references/learnings-log.md`, and edit the step if it changes how the step works.
+- **If instructions conflict:** the operator's instructions win, then this skill, then your own judgement.
+
+## Operating rules
+
+**Tools**
+
+- **Web search:** use every search engine you can reach; they index different LinkedIn profiles. Start with your web search tool. When it misses, run the same query in browser engines through Playwright (Brave, Bing, DuckDuckGo, Mojeek, Startpage). Each one blocks after a few queries, so spread queries across them and move to the next when one blocks.
+- **Browser:** Playwright, for pages that return 403 to curl or need JavaScript.
+- **Shell:** curl, dig, python3 -I.
+
+**Never**
+
+- Log in to any site. LinkedIn's company "People" tab needs a login, so this skill doesn't open it. If the operator has a list from their own logged-in session, they paste it in and Step 3 starts from it.
+- Solve or get around a CAPTCHA. A 429 response or a "Just a moment" page counts as a block too. Stop using that site for this run and log it.
+- Put a home address in the output. Registries show them: copy names, roles and dates only.
+- Sign up for anything or spend a paid credit without the operator's go-ahead.
+
+## Input and output
+
+**Input:** a company name, website or LinkedIn company URL. Optional:
+
+- Target roles (default: the top decision-maker, the top technical person, and the founders).
+- How many people to return (default: up to 5 matched to roles, plus everyone else found in a short list).
+- A pasted people list from the operator's LinkedIn session.
+- Location, if the company has several offices.
+
+**Output:** one company record plus a people table.
+
+| Field | Content |
+| --- | --- |
+| company | Legal name, trading name, website domain, LinkedIn company URL, HQ city, size band, registry number |
+| people | One row per person: name, title, LinkedIn URL, role match, current confidence, sources |
+| picked | The people matched to the target roles, in priority order, with why |
+| not_current | People who appear but have left, with the evidence they left |
+| handoff | For each picked person: the input line for contact-research |
+| source_log | Each technique tried: hit, miss or blocked |
+
+## Step 1: Pin down the company
+
+Goal: one company, with its domain and LinkedIn slug, so later searches don't mix it up with a namesake.
+
+1. Find the website and the LinkedIn company page. Search `"<company>" site:linkedin.com/company` and `"<company>" official site`. If the operator gave one of them, find the other.
+2. Open the LinkedIn company page in Playwright. Logged out, it often still shows the about text, website, industry, size band, HQ and a few employees. If it shows the sign-in wall, read the same facts from the search result snippet.
+3. Check the website and the LinkedIn page point at each other (the page lists the website; the site links the page). If they don't, look for a namesake: same name in another country or industry. Name it in the report so later searches can exclude it.
+4. Find the registry entry for the company's country (UK Companies House, NZ Companies Office, French recherche-entreprises API, Belgian KBO, Australian ABR, US SEC EDGAR for funded companies). Note the legal name and number. Step 3 reads its officers.
+5. Note the size band. It decides how deep Step 3 goes:
+
+| Size (LinkedIn band or best estimate) | Expect | Search depth (starting value) |
+| --- | --- | --- |
+| 1–10 | Founders do every job; titles are loose | Registry officers plus the team page usually cover everyone |
+| 11–200 | Clear C-level and heads of teams | All sources in Step 3 |
+| 200+ | Many people per role; regional splits | Search by role and location; stop at the target roles |
+
+**Exit:** two or more companies fit and nothing tells them apart → stop and ask the operator which one, giving each one's domain and city.
+
+## Step 2: Decide which roles to look for
+
+Goal: a list of titles to search for, per target role, that fits this company's size.
+
+1. Start from the operator's target roles. If none were given, use the default.
+2. Expand each role into the titles this company is likely to use. Examples:
+
+| Target role | Titles to search |
+| --- | --- |
+| Top decision-maker | CEO, Founder, Co-founder, Managing Director, President, Owner, General Manager |
+| Top technical person | CTO, VP Engineering, Head of Engineering, Engineering Director, Technical Director, Lead Developer (small companies) |
+| Finance | CFO, Finance Director, Head of Finance, Controller |
+| Operations | COO, Head of Operations, Operations Director |
+
+3. In companies of 1–10 people, expect the founder to hold the technical or finance role. Look for a founder's background (engineer, accountant) before saying the role is empty.
+
+## Step 3: Collect people
+
+Goal: every named person tied to the company in a public source, with a title and a date. Work through the sources below; on each, record hits, misses and blocks in source_log.
+
+1. **Operator's pasted list,** if given: take each name, title and profile URL as a lead. Still check each one in Step 4.
+2. **LinkedIn profiles through search engines.** For each title from Step 2, search `site:linkedin.com/in "<company>" "<title>"`. Also try without the title: `site:linkedin.com/in "<company>"`. Result titles usually read "Name – Title – Company". Spread queries across engines. Open the profile in Playwright when a snippet is cut off; if LinkedIn shows the wall, keep the snippet.
+3. **The company's own site.** Fetch `/sitemap.xml` and open team, about, leadership, company, board, careers and contact pages. Blog author pages and case studies name staff too. Fetch one page at a time, about one a second.
+4. **Registry officers.** Read the directors and officers with their appointment and resignation dates. A resigned officer goes in not_current.
+5. **Press.** Search `"<company>" announces`, `"<company>" appoints`, `"<company>" hires`, `"<company>" CEO` and the company's funding news. Quotes name people with titles and dates.
+6. **Other places people are named:** conference speaker pages, podcast episode pages, the company's GitHub org members and top committers, job posts ("you'll report to our Head of X"), app store and product pages ("developed by"), and investor portfolio pages.
+
+**Exit:** a target role has two sources agreeing on one current person → stop searching for that role. Keep going for the others.
+
+## Step 4: Check each person is current
+
+Goal: drop people who have left, and give each remaining person a confidence that they hold the title now.
+
+1. For each person, take their most recent dated source. Read the scale:
+
+| Evidence | Current confidence |
+| --- | --- |
+| The company's own site lists them now, or the registry shows them as an active officer | 90% |
+| Their LinkedIn headline or snippet names this company and title | 80% |
+| A press piece from the last 12 months names them with this title | 75% |
+| Only a press piece or page older than 12 months | 50% |
+| Only a broker or directory listing | 40% |
+
+If two different rows agree, add 5 points, up to 95%. All values are starting values.
+
+2. Look for signs they left: a LinkedIn headline naming another company, a "former" or "ex-" in a snippet, a registry resignation date, a newer press piece naming someone else in the same role. Any one of these → not_current, with the evidence.
+3. If two sources disagree on the title (an old title on LinkedIn, a new one on the site), keep the newer dated one and note the other.
+
+## Step 5: Pick people for the target roles
+
+Goal: one or more people per target role, ranked, so the operator knows who to contact first.
+
+1. Match each current person to a target role using the titles from Step 2. A person can match two roles in a small company.
+2. Rank within each role: the highest title first, then the highest current confidence.
+3. If a role has no match, say so and give the nearest person (the founder for a missing CTO in a small company, the head of the team for a missing C-level). Mark it "nearest, not exact".
+4. Drop people below 50% current confidence from picked. Keep them in the people table.
+
+## Step 6: Hand off to contact-research
+
+Goal: give each picked person to the contact-research skill in the form it takes.
+
+1. For each picked person, write one line: `<LinkedIn URL>` if you have it, else `<full name>, <title>, <company>, <domain>`.
+2. Unless the operator said to go on, show the picked list and ask which ones to research. Contact research takes 10–20 minutes per person.
+3. When told to go on, run contact-research once per person, one subagent each. Pass along what this skill already knows (the domain, the registry entry, colleague names) so it doesn't search for them again.
+4. If contact-research isn't installed, return the handoff lines and stop.
