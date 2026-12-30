@@ -7,6 +7,7 @@ description: Find a person's work email, phone and other ways to reach them, sta
 
 Run Steps 1 to 7 in order, once per contact. Stop early only where a step's **Exit** line says so. Return the result in the format in `references/report-template.md`.
 
+- **Model:** use a Sonnet-class model or stronger. In tests a small model stopped at Step 1, while a Sonnet-class model found the email Apollo returned.
 - **Several contacts:** one subagent per contact, each with its own scratch folder.
 - **Evidence:** every email, phone and claim needs a source URL or a command output. No evidence: write "guess" next to it and give a confidence.
 - **Rules marked (starting value)** have not been tested yet. Follow them, then log what happened so they can be tuned.
@@ -17,16 +18,16 @@ Run Steps 1 to 7 in order, once per contact. Stop early only where a step's **Ex
 
 **Tools**
 
-- **Web search:** your web search tool first. Use a browser search engine (Brave) only when search snippets miss, and only for the Step 1 slug search and the Step 4 email-format search: it shows a CAPTCHA after 2–3 queries.
+- **Web search:** use every search engine you can reach. Engines index different pages: in one test only Brave had the LinkedIn profile. Start with your web search tool. When it misses, run the same query in browser engines through Playwright (Brave, Bing, DuckDuckGo, Mojeek, Startpage). Each one blocks after a few queries, so spread queries across them and move to the next when one blocks.
 - **Browser:** Playwright, for pages that return 403 to curl or need JavaScript.
 - **Shell:** dig, curl, python3 -I. Use RDAP over curl when there is no whois binary.
 - **Scripts in this skill:** `scripts/domain_health.sh`, `scripts/cf_decode.py`, `scripts/cc_scan.py`.
 
 **Never**
 
-- Fetch linkedin.com or log in to any site. Read search snippets about the profile instead.
-- Run SMTP mailbox checks from a machine whose outbound port 25 is blocked (most laptops and cloud VMs). Test with `nc -vz -w5 <any MX host> 25` once if unsure.
-- Solve or get around a CAPTCHA. If a site shows one, stop using it for this run and log it.
+- Log in to any site. Opening a public LinkedIn profile in Playwright is fine (Step 1); signing in is not.
+- Run SMTP mailbox checks without the operator's go-ahead (Step 6).
+- Solve or get around a CAPTCHA. A 429 response or a "checking your browser" / "Just a moment" page counts as a block too. Stop using that site for this run and log it.
 - Put a home address in the output. Registries show them: copy names and roles only.
 - Sign up for anything or spend a paid credit without the operator's go-ahead.
 
@@ -57,7 +58,12 @@ Rate limits and how to query each source: `references/sources.md`.
 
 Goal: know who the person is, where they work now, and which contact type they are.
 
-1. Search `"<linkedin-slug>" "<full name>"`. The result title usually reads "Name – Title – Company" and shows the location. Don't search the slug alone: it returns other people.
+1. Get the name, title and company from the profile:
+    - Open the profile URL in Playwright and read the name, headline, current company and location. If LinkedIn redirects to its sign-up or sign-in wall, don't sign in: go to the next bullet.
+    - Search the exact URL: `"linkedin.com/in/<slug>"`. Search engines index profile pages; the result title usually reads "Name – Title – Company" and shows the location. Try each engine in turn until one returns the profile.
+    - If the slug holds the name (`jane-doe-4a1b2c`), also search `"<slug>" "<full name>"`.
+    - Don't search a short slug alone (`jdoe`): it returns other people.
+    - Still no name → stop and ask the operator for the person's name or company. Don't guess one.
 2. Search `"<full name>" "<company>"` and `"<full name>" <title>` to find press, bios and announcements.
 3. Tie the person to the company. Take the strongest evidence you found and read its score off this scale:
 
@@ -77,7 +83,7 @@ If evidence from two different rows agrees, add 5 points, up to 98%. All values 
 
 | Type | Signs | Look here first |
 | --- | --- | --- |
-| funded_tech | Funding rounds, an engineering team, a public GitHub org | GitHub commits (Step 4), then careers and partner pages (Step 3) |
+| funded_tech | Funding rounds, a product company, an engineering team (a public GitHub org is a bonus, not required) | GitHub commits (Step 4), then careers and partner pages (Step 3) |
 | established | Trading 10+ years (starting value), mid-size, member of a trade association | Association and legal pages (Step 3), then broker format snippets (Step 4) |
 | sole_trader | One or two people, no press, lapsed domains or patents, no GST or VAT registration | Expect no work email. Run Step 2; if it fails, go to Step 7 |
 
@@ -108,16 +114,17 @@ Goal: a domain the company owns today and that receives mail. Check every domain
 
 Goal: the person's own address, or colleagues' addresses, published by the company or by a group it belongs to. A published address beats any guess.
 
-1. Crawl the whole site. Fetch `/sitemap.xml` (follow any sitemap index), then fetch every page it lists. If curl gets 403, use Playwright. Pull every address at the company's domains with a regex. Pages that held addresses in past runs:
+1. Crawl the whole site. Fetch `/sitemap.xml` (follow any sitemap index) and pick one host (`www.` or the bare domain, not both). Fetch one page at a time, about one a second: team, careers, press, contact and legal pages first, then the rest. If curl gets 403, use Playwright. If the site starts returning 429s, stop the crawl and keep what you have. Pull every address at the company's domains with a regex. Pages that held addresses in past runs:
     - Careers and "join the team" pages ("email your CV to …")
     - Partner and reseller pages
     - Legal notice, privacy policy, terms (publication director, privacy officer)
     - Contact pages, including regional offices
     - Blog author pages: the URL slug is often the author's email (`/author/jane-doeacme-com` → jane.doe@acme.com)
-2. If the site blocks both curl and Playwright, or has no sitemap, read old copies from Common Crawl: `python3 -I scripts/cc_scan.py <domain> "<first>|<last>"`. It is slow (hours for hundreds of pages), so run it in the background and carry on.
+2. If the site blocks both curl and Playwright, or has no sitemap, read old copies from Common Crawl: `python3 -I scripts/cc_scan.py <domain> "<first>|<last>"`. It is slow (hours for hundreds of pages): run it in the background, carry on, and read what it has written after an hour at most.
 3. Decode hidden addresses. A link to `/cdn-cgi/l/email-protection#<hex>` hides an address: `python3 -I scripts/cf_decode.py <hex>`.
-4. Search member pages of the company's industry associations (trade bodies, chambers of commerce): `"<company>" member` plus the association name. Decode hidden addresses there too.
-5. Search `"<full name>" "@<domain>"` and `"<full name>" email`. These usually return nothing. Log the miss and move on.
+4. Search the company's press releases on newswires and syndication sites: `"<company>" announces`. The media contact block at the bottom often gives a staff member's full address.
+5. Search member pages of the company's industry associations (trade bodies, chambers of commerce): `"<company>" member` plus the association name. Decode hidden addresses there too.
+6. Search `"<full name>" "@<domain>"` and `"<full name>" email`. These usually return nothing. Log the miss and move on.
 
 **Exit:** the person's own address is published on a domain that passed Step 2 → give it 95%, skip Steps 4 and 5, and go to Step 6. Keep colleague addresses either way: Step 4 uses them.
 
@@ -169,6 +176,7 @@ The values are starting values; tune them from the learnings log.
 
 3. Adjust:
     - Microsoft 365 domain and no company addresses found: subtract 10 points, because Step 6 can't confirm it. (Starting value.)
+    - The company's own addresses show more than one pattern (for example first.last and first): rank by the broker majority, cap the top candidate at 80%, and put the other company pattern second. (Starting value.)
     - The pattern is first@ and another staff member shares the person's first name: first@ belongs to whoever joined first. Rank first.last above first@ and subtract 20 points from first@. (Starting value.)
 4. Never list an address on a do_not_use domain.
 
@@ -182,6 +190,7 @@ Goal: confirm the top candidate with the cheapest method available. No method be
 | --- | --- | --- |
 | Verification API (Reacher hosted, ZeroBounce, NeverBounce, MillionVerifier) | The operator has set up a key | Check the top 1 or 2 candidates only |
 | Self-hosted Reacher on a VPS, or through a SOCKS5 proxy, with port 25 open | The operator has set it up | A few checks a minute per domain; cache every result |
+| SMTP check from this machine | Port 25 connects (test IPv4 and IPv6 separately: `nc -4 -vz -w5 <mx> 25`, then `nc -6`; they can differ) and the operator approves | Top 2 candidates only, Google Workspace domains only; stop at the first clear answer |
 | One paid lookup (Apollo, RocketReach, Prospeo) | The operator approves the credit | Run Step 2 on the domain it returns before trusting it |
 | None of the above | Default | Write "not verified: no method available" |
 

@@ -1,11 +1,11 @@
 """Scan Common Crawl captures of a domain for email addresses and name mentions.
 
-Usage: python3 -I cc_scan.py <domain> <name-regex> [max_pages]
+Usage: python3 -I cc_scan.py <domain> <name-regex> [max_pages] > out.txt 2> progress.txt
+Email hits print as they are found (lines starting EMAIL); a summary prints at the end.
 """
 import gzip, json, re, sys, time, urllib.request
 
 domain, name_re, max_pages = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 400
-INDEXES = [c["id"] for c in json.loads(urllib.request.urlopen("https://index.commoncrawl.org/collinfo.json", timeout=60).read())][:8]
 UA = {"User-Agent": "cc-research-script/0.1"}
 
 
@@ -21,6 +21,10 @@ def get(url, headers=None, tries=3):
             time.sleep(3 * (t + 1))
     return b""
 
+
+INDEXES = [c["id"] for c in json.loads(get("https://index.commoncrawl.org/collinfo.json", tries=5) or b"[]")][:8]
+if not INDEXES:
+    sys.exit("could not read the Common Crawl index list; try again later")
 
 records = {}
 for idx in INDEXES:
@@ -54,12 +58,14 @@ for i, u in enumerate(urls):
     except Exception:
         continue
     for e in set(email_re.findall(text)):
-        emails.setdefault(e.lower(), u)
+        if e.lower() not in emails:
+            emails[e.lower()] = u
+            print("EMAIL", e.lower(), "<-", u, flush=True)  # printed as found, so a stopped run keeps its results
     for m in name_pat.finditer(text):
         s = max(0, m.start() - 150)
         name_hits.append((u, re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text[s:m.end() + 150]))))
     if i % 50 == 0:
-        print(f"  scanned {i}/{len(urls)}", file=sys.stderr)
+        print(f"  scanned {i}/{len(urls)}", file=sys.stderr, flush=True)
     time.sleep(0.3)
 
 print("== EMAILS ==")

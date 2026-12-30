@@ -4,6 +4,12 @@ Why each rule exists, and what changed it. Add a row whenever a run shows someth
 
 | Date | Contact type | What happened | Change made |
 | --- | --- | --- | --- |
+| 2026-12-30 | funded_tech | Same contact, two models: Haiku stopped at Step 1; Sonnet found the name through Brave and picked the address Apollo returned | Model guidance: Sonnet-class or stronger; search engines rotated (Operating rules, Step 1) |
+| 2026-12-30 | funded_tech | The only full-name company address came from a press release's media contact block | Step 3: search press releases |
+| 2026-12-30 | funded_tech | A fast parallel crawl hit 429s and a "Just a moment" page | Step 3: crawl one page a second, priority pages first; 429 counts as a block |
+| 2026-12-30 | funded_tech | Company addresses mixed first.last and first; brokers mostly said first; first was right | Step 5: mixed-pattern rule |
+| 2026-12-30 | all | Port 25 timed out over IPv4 but connected over IPv6 on the same machine | Step 6: test both; SMTP check from this machine as an option with the operator's approval |
+| 2026-12-30 | unknown | Profile URL was a bare handle with no name; a logged-out profile load hit LinkedIn's sign-up wall, and a search for the exact URL returned only other people | Step 1: open the profile in Playwright first, then search the exact URL, then ask the operator for the name |
 | 2026-12-30 | all | Runbook turned into this skill | Steps, sources and template split into SKILL.md and references |
 | 2026-12-30 | established | A company's own contact page listed an address on a domain now owned by another firm | Step 2: check domains from the company's own site too |
 | 2026-12-30 | funded_tech | The careers page published the CEO's address | Step 3: crawl the whole sitemap before guessing |

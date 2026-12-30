@@ -23,9 +23,12 @@ except ValueError:
     sys.exit("no RDAP answer")
 for e in d.get("events", []):
     print(e.get("eventAction"), e.get("eventDate"))
-for ent in d.get("entities", []):
+ents = d.get("entities", [])
+for ent in ents:
     card = ent.get("vcardArray", [None, []])[1]
     names = [v[3] for v in card if v[0] in ("fn", "org")]
     print(",".join(ent.get("roles", [])), "|", " / ".join(map(str, names)) or "(hidden)")
+if not any("registrant" in e.get("roles", []) for e in ents):
+    print("registrant | (hidden): judge the owner by the live site or the MX host name")
 '
 fi

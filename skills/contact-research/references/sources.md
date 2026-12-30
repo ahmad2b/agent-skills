@@ -13,6 +13,7 @@ Where each source is, and how far to trust it. High means it gave correct result
 | French registry | `https://recherche-entreprises.api.gouv.fr/search?q=<name>`; also takes a director's name | SIREN, directors, their other companies | High |
 | Australian ABR | `abr.business.gov.au/Search/ResultsActive?SearchText=<name>`, then `/ABN/View?abn=<abn>` | ABN, status, GST, state | High; officers need a paid ASIC extract |
 | IP Australia patents | ipsearch.ipaustralia.gov.au in Playwright; wait 5 seconds for it to render | Inventors, applicant, attorney | High |
+| US companies (untested) | SEC EDGAR full-text search for the company's Form D (`efts.sec.gov/LATEST/search-index?q="<company>"&forms=D`); state business registries through OpenCorporates search snippets | Executive officers and directors of funded US companies | Untested |
 | UK Companies House | `find-and-update.company-information.service.gov.uk/company/<number>/officers` | Officers, appointment dates | High |
 | Substack | Step 7 | Bio, X handle, location hints | High when it exists |
 | Broker snippets (RocketReach, ContactOut, Prospeo, ZoomInfo) | Search `"<company>" email format` or `"<name>" "<company>" email` | Pattern shares, masked emails, phone prefixes | Medium: patterns right, but sometimes tied to the wrong person or company |
@@ -24,9 +25,11 @@ Where each source is, and how far to trust it. High means it gave correct result
 
 | Source | What happened | Rule |
 | --- | --- | --- |
-| Brave Search (browser) | CAPTCHA after 2–3 queries | Use only when search snippets miss, and only for the Step 1 slug search and the Step 4 email-format search |
-| DuckDuckGo HTML | Blocked after 2 queries; sometimes empty | Use only when Brave is blocked |
+| Brave Search (browser) | CAPTCHA after 2–3 queries; had a LinkedIn profile other engines missed | Rotate with the other engines; move on at the first CAPTCHA |
+| Bing, Mojeek, Startpage (browser) | Not tested yet | Rotate with the others; log how many queries each allowed |
+| DuckDuckGo HTML | Blocked after 2 queries; sometimes empty | Rotate with the others |
 | GitHub API, no token | 60 requests an hour; user search unreliable | Search for the org, then read its repo commits |
 | Common Crawl index | Often times out (504); 400 pages took about 2 hours | Use only as the Step 3 fallback; run it in the background |
+| Company sites | A 6-thread crawl got 429s and a "Just a moment" page | One page at a time, about one a second |
 | Wayback Machine CDX | Blocked (429) after the first burst | At most 2 requests a run |
 | RocketReach, ContactOut, ZoomInfo pages | 403 every time | Never fetch; read their snippets in search results |
