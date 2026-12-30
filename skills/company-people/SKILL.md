@@ -20,7 +20,9 @@ Run Steps 1 to 6 in order, once per company. Stop early only where a step's **Ex
 
 - **Web search:** use every search engine you can reach; they index different LinkedIn profiles. Start with your web search tool. When it misses, run the same query in browser engines through Playwright (Brave, Bing, DuckDuckGo, Mojeek, Startpage). Each one blocks after a few queries, so spread queries across them and move to the next when one blocks.
 - **Browser:** Playwright, for pages that return 403 to curl or need JavaScript.
-- **Shell:** curl, dig, python3 -I.
+- **Shell:** curl, dig, python3 -I, and exiftool or pdfinfo if installed.
+
+Every source, its exact query, and its cost and speed: `references/sources.md`.
 
 **Never**
 
@@ -53,11 +55,12 @@ Run Steps 1 to 6 in order, once per company. Stop early only where a step's **Ex
 
 Goal: one company, with its domain and LinkedIn slug, so later searches don't mix it up with a namesake.
 
-1. Find the website and the LinkedIn company page. Search `"<company>" site:linkedin.com/company` and `"<company>" official site`. If the operator gave one of them, find the other.
-2. Open the LinkedIn company page in Playwright. Logged out, it often still shows the about text, website, industry, size band, HQ and a few employees. If it shows the sign-in wall, read the same facts from the search result snippet.
-3. Check the website and the LinkedIn page point at each other (the page lists the website; the site links the page). If they don't, look for a namesake: same name in another country or industry. Name it in the report so later searches can exclude it.
-4. Find the registry entry for the company's country (UK Companies House, NZ Companies Office, French recherche-entreprises API, Belgian KBO, Australian ABR, US SEC EDGAR for funded companies). Note the legal name and number. Step 3 reads its officers.
-5. Note the size band. It decides how deep Step 3 goes:
+1. Find the website and the LinkedIn company page. From a name, try the Clearbit lookup first (`references/sources.md`, Tier 1), then search `"<company>" site:linkedin.com/company` and `"<company>" official site`. If the operator gave one of them, find the other.
+2. Read the site's legal notice, terms or privacy page for the legal name and registry number.
+3. Open the LinkedIn company page in Playwright. Logged out, it often still shows the about text, website, industry, size band, HQ and a few employees. If it shows the sign-in wall, read the same facts from the search result snippet.
+4. Check the website and the LinkedIn page point at each other (the page lists the website; the site links the page). If they don't, look for a namesake: same name in another country or industry. Name it in the report so later searches can exclude it.
+5. Find the registry entry for the company's country (UK Companies House, NZ Companies Office, French recherche-entreprises API, Belgian KBO, Australian ABR, US SEC EDGAR for funded companies). Note the legal name and number. Step 3 reads its officers.
+6. Note the size band. It decides how deep Step 3 goes:
 
 | Size (LinkedIn band or best estimate) | Expect | Search depth (starting value) |
 | --- | --- | --- |
@@ -83,16 +86,19 @@ Goal: a list of titles to search for, per target role, that fits this company's 
 
 3. In companies of 1–10 people, expect the founder to hold the technical or finance role. Look for a founder's background (engineer, accountant) before saying the role is empty.
 
-## Step 3: Collect people
+## Step 3: Collect people, cheapest sources first
 
-Goal: every named person tied to the company in a public source, with a title and a date. Work through the sources below; on each, record hits, misses and blocks in source_log.
+Goal: every named person tied to the company in a public source, with a title and a date.
+
+`references/sources.md` lists every source in four tiers, cheapest and fastest first, with the exact query for each. Work down the tiers:
 
 1. **Operator's pasted list,** if given: take each name, title and profile URL as a lead. Still check each one in Step 4.
-2. **LinkedIn profiles through search engines.** For each title from Step 2, search `site:linkedin.com/in "<company>" "<title>"`. Also try without the title: `site:linkedin.com/in "<company>"`. Result titles usually read "Name – Title – Company". Spread queries across engines. Open the profile in Playwright when a snippet is cut off; if LinkedIn shows the wall, keep the snippet.
-3. **The company's own site.** Fetch `/sitemap.xml` and open team, about, leadership, company, board, careers and contact pages. Blog author pages and case studies name staff too. Fetch one page at a time, about one a second.
-4. **Registry officers.** Read the directors and officers with their appointment and resignation dates. A resigned officer goes in not_current.
-5. **Press.** Search `"<company>" announces`, `"<company>" appoints`, `"<company>" hires`, `"<company>" CEO` and the company's funding news. Quotes name people with titles and dates.
-6. **Other places people are named:** conference speaker pages, podcast episode pages, the company's GitHub org members and top committers, job posts ("you'll report to our Head of X"), app store and product pages ("developed by"), and investor portfolio pages.
+2. **Tier 1, direct lookups:** run all of them. They take seconds and don't block. Most small companies are fully covered here.
+3. **Tier 2, search engines:** only for roles still open after Tier 1, plus the plain `site:linkedin.com/in "<company>"` query once to catch people the site doesn't list. Result titles usually read "Name – Title – Company". Open a profile in Playwright when the snippet is cut off; if LinkedIn shows the wall, keep the snippet.
+4. **Tier 3, slow sources:** only if a target role is still open, or the operator asked for everyone. Start Common Crawl or bulk downloads in the background and carry on.
+5. **Tier 4:** don't run it. List what it would add in the report, so the operator can decide.
+
+For every source, write one source_log line: **found** (with what), **empty** (searched, nothing there) or **not reached** (blocked or skipped, and why). An empty role only counts as empty if its Tier 1 and Tier 2 sources are all found or empty.
 
 **Exit:** a target role has two sources agreeing on one current person → stop searching for that role. Keep going for the others.
 
@@ -114,6 +120,8 @@ If two different rows agree, add 5 points, up to 95%. All values are starting va
 
 2. Look for signs they left: a LinkedIn headline naming another company, a "former" or "ex-" in a snippet, a registry resignation date, a newer press piece naming someone else in the same role. Any one of these → not_current, with the evidence.
 3. If two sources disagree on the title (an old title on LinkedIn, a new one on the site), keep the newer dated one and note the other.
+4. Date the event, not the page. A story published this week about a hire from two years ago says nothing about now. If you can't tell when the event happened, use the 50% row.
+5. Drop a finding when its sources are mostly about another company's domain: it is probably a company with the same name. List the namesake in the report.
 
 ## Step 5: Pick people for the target roles
 
